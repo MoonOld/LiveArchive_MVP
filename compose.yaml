@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localarchive}
+      POSTGRES_DB: archive
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d archive"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  backend:
+    restart: on-failure:5
+    build: ./backend
+    environment:
+      DATABASE_URL: "host=postgres user=postgres password=${POSTGRES_PASSWORD:-localarchive} dbname=archive sslmode=disable"
+      MEDIA_DIR: /media
+      GIN_MODE: release
+      LISTEN: ":8080"
+      IMAGE_MB: ${IMAGE_MB:-20}
+    volumes:
+      - media:/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  frontend:
+    restart: on-failure:5
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${PORT:-8260}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/api/v1/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+volumes:
+  db:
+  media:
+
+

@@ -1,0 +1,8 @@
+.tools/
+node_modules/
+dist/
+.env
+media/
+*.exe
+test-results/
+*.log
