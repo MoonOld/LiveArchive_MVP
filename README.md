@@ -1,114 +1,99 @@
 # LiveArchive
 
-本机单用户年度观演档案。首次打开为 2026 年空榜，右上角可切换年度。主界面使用中文，演出名保留原文。
+在本机按年度整理看过的演出，给每场 Live 留下歌单、视频和感想，再把年度排名导出为 PNG。界面使用中文，演出名保留原文。
 
-## 启动
+[快速启动](#快速启动) · [导入记录](#导入记录) · [整理场次与排名](#整理场次与排名) · [备份与恢复](#备份与恢复) · [开发与测试](docs/development.md) · [API](docs/api.md)
 
-安装 Docker 与 Compose v2，切换到 Linux 容器。在仓库根目录运行
+## 快速启动
+
+安装 Docker 和 Docker Compose v2。Windows 用户请启动 Docker Desktop 并使用 Linux 容器。在仓库根目录运行
 
 ```sh
 docker compose up --build
 ```
 
-打开 [首页](http://127.0.0.1:8260/) 或 [健康检查](http://127.0.0.1:8260/api/v1/health)。后台启动可加 `-d --wait`。首次构建需要访问镜像仓库、Go 和 npm 模块源。若无法连接引擎，先确认 Docker Desktop 已启动且 `docker info` 能显示服务端版本。
+三个服务启动后，打开 **[LiveArchive](http://127.0.0.1:8260/)**。首次打开是 2026 年空榜，先在右上角选好年度，再添加或导入记录。首次构建需要访问镜像仓库、Go 和 npm 模块源。
 
-- `docker compose ps` 查看三个服务，`docker compose logs backend` 排查后端。后端启动时自动执行幂等建表与索引迁移。
-- `docker compose down` 保留 PostgreSQL 的 db 卷与原图的 media 卷。**不要使用 down -v**，它会删除数据卷。
-- 可复制 `.env.example` 为 `.env`。PORT 为本机端口，IMAGE_MB 为单图上限（默认 20，范围 1–128），POSTGRES_PASSWORD 为首次建库配置。默认口令仅供隔离的本地开发，修改已有库密码需同步修改数据库角色。后端接受 DATABASE_URL、LISTEN、MEDIA_DIR。
-- Nginx 仅向 127.0.0.1 映射端口，并将同源 /api 转发至 Go。没有认证，不要暴露到公网或不受信任的局域网。数据库和后端均未直接映射主机端口。
+> [!IMPORTANT]
+> 这是单用户应用，没有登录验证。默认只监听本机 `127.0.0.1`，请勿直接暴露到公网或不受信任的局域网。
 
-## 使用
-
-1. 在「我的 Live」添加演出和初始场次，或从首页导入。演出详情可新增场次。名称、企划、简介和海报由该演出的所有场次共享。每场的日期按当地日历保存，场馆、出演人员、歌单、视频和感想单独维护。删除演出会连同所选年度的场次和明细一起删除。
-2. 选中 Day 后添加视频、上传歌单图及填写感想。上传区可点击、拖放或聚焦后 Ctrl+V 粘贴，支持 JPEG、PNG、WebP 和 GIF，最多 4000 万像素。选定缩略图后可前移、后移、备注、放大和全屏。感想与文字歌单需点击保存再切换。
-3. 支持 YouTube 视频 ID、Bilibili BV 号链接的受限嵌入，直接 MP4/WebM 链接由浏览器播放，其他链接仅跳转。实际播放受平台授权、地区、外链策略及浏览器编解码器限制。嵌入不可用时可打开原页面。视频不会自动下载或备份文件内容。
-4. 「年度 Tier」拖拽排序，或用 Tab 和 Enter 选择卡片，使用等级菜单与前移、后移。双击预览，Esc 关闭。点击详情进入独立页面。同演出可合并，跨等级须指定目标，同等级保留最前位置。拆分按日期回到原等级。调整合并场次的归组前先拆分。首页场次和城市按场次表汇总，榜单分布按条目计数。
-5. 选择展示模式后导出 PNG。默认全榜，不含未排名。导出支持 2x / 3x，可调标题、底色、卡片大小、日期、空行、筛选与未排名池。使用系统字体，建议安装中日文字体。大图可减小卡片或倍率。
-6. 「设置」下载完整 JSON 备份。恢复时先选择文件检查年度、演出、场次和图片数量，确认后整体替换所有年度。建议先下载当前备份并妥善保管。恢复过程中请暂停其他编辑。
-
-## 导入与限制
-
-[CSV 示例](frontend/public/example.csv) 使用 UTF-8。JSON 为同字段对象数组。必填 title、event_date，日期格式 YYYY-MM-DD 且属于当前年度。支持 venue、city、country、project、day_label、source_url、performers、group。出演者可用逗号分隔或 JSON 字符串数组。最多 2000 行，请求体上限 4 MiB。
-
-预览默认不勾选。逐行校对并确认实际参加的记录，同一归组名共用首条演出信息，也可选已有演出。没有归组名时独立建演出。导入后「我的 Live」会为同场馆、连续日期、相同标题前缀、明确标注 D1/D2 或 Day 1/Day 2 的单场演出提供「多日归组」建议。勾选确认后保留原名与各场海报，Tier 仍独立排名。Eventernote 按来源编号去重，其他导入按演出名、日期、场馆与 Day 标记去重，重复项跳过。若同日同场馆有两场，填写不同的 Day 标记。已有个人媒体和感想不会被导入更新。
-
-2026-12-13 实测 [Eventernote](https://www.eventernote.com/) 的公开主页有 /users/{name}/events 列表入口。抽查了 [robots.txt](https://www.eventernote.com/robots.txt) 与 [使用条款](https://www.eventernote.com/pages/termsofservice)。公开列表的 .gb_event_list 下有 .date、.event h4 a、.place a、.actor a，li.next a 含 page 和 user_id。最小结构样本在 tests/fixtures/list.html。实际请求公开历史列表并成功解析分页、原名、日期、场馆、出演者、详情 URL 与 ID。未验证所有账号、年份或私人记录。网站记录不能证明真实出席。确认导入后，浏览器会逐场请求公开详情和场馆页，按需保存演出图片、场馆、城市和国家。只补空缺，不改已有场馆、海报和个人笔记。图片来自页面链接，未必是官方海报。若中途关闭页面，可在「我的 Live」点击「补全海报和地点」重试。企划需自行补充。
-
-只请求固定 HTTPS 主机，拒绝重定向，限制用户名和分页参数，每次读取 robots，间隔至少 1.5 秒，每页小于 4 MiB，单请求 12 秒，总计 50 秒，最多顺序读取 12 页并按年筛选。分页上限可能漏掉较早记录。页面变化、登录、验证码、访问限制或网络错误时，请用 CSV、JSON 或手录。使用者须遵守网站条款，确保有权保存与导出图片、链接和内容，勿公开传播未授权媒体。
-
-## API 与数据
-
-统一前缀 `/api/v1`。错误为 `{"error":{"code":"400","message":"…"}}`。本地单用户版聚合读取年度数据，统计、筛选、详情直接复用同一快照。数据库使用 UUID、JSONB 和 DATE，复合外键约束归属与年份，榜单内场次唯一。
-
-| 方法和路径 | 用途 |
+| 常用操作 | 命令 |
 | --- | --- |
-| GET /health | 数据库连通检查 |
-| GET /events?page=1 | 每页 50 个演出 |
-| GET /boards/:year | 自动初始化，返回 board、tiers、entries、events、sessions、media |
-| POST /boards/:year/:action | 带 revision 的原子写入，成功后重新获取快照。冲突 409 |
-| POST /assets | multipart 的 file 字段，返回 id |
-| GET /assets/:id | 本地原图 |
-| POST /sessions/:id/enrich | 根据已保存且核对过的 Eventernote 来源编号补全空白资料，图片仅接受指定 S3 域名的对应活动图片，禁用跳转和内网访问 |
-| POST /imports/eventernote/preview | JSON 含 User 和 Year，仅预览 |
-| GET /backup | schemaVersion 1、Data 各表、Files 按图片 ID 编码的 Base64 |
-| POST /backup | 原始 JSON 文件内容。预览校验并回滚，返回 digest。确认后用相同文件 POST /backup?confirm=对应摘要 |
+| 后台启动或更新代码后重建 | `docker compose up -d --build --wait` |
+| 查看服务状态 | `docker compose ps` |
+| 查看后端日志 | `docker compose logs --tail=100 backend` |
+| 停止服务并保留数据卷 | `docker compose down` |
 
-写入操作名和主要参数如下。JSON 键大小写不敏感，保留下划线。
+页面打不开时，先用 `docker info` 确认 Docker 引擎已启动，再检查三个服务的状态和[健康检查](http://127.0.0.1:8260/api/v1/health)。
 
-| action | 参数 |
+## 导入记录
+
+### 从 Eventernote 导入
+
+1. 在首页点击「导入记录」，输入 Eventernote 用户名或公开主页链接。
+2. 点击「预览」，核对年度、日期和场次。预览默认不勾选，请只选实际参加的场次。
+3. 点击「确认导入」，保持页面打开，等待逐场补全海报和地点。中途关闭页面后，可在「我的 Live」点击「补全海报和地点」重试。
+
+补全只填空缺，已有海报、场馆和个人笔记会保留。页面配图可能并非官方海报。**歌单和企划需自行补充**。
+
+导入依赖公开网页，最多顺序读取 12 页，较早记录可能遗漏。遇到登录限制、验证码或页面结构变化时，可改用文件导入或手动添加。请遵守来源网站的条款，只保存和分享有权使用的内容。
+
+### 从文件导入或手动添加
+
+在导入窗口选择「CSV / JSON」。CSV 请使用 UTF-8 编码，可从 [CSV 示例](frontend/public/example.csv) 开始修改。JSON 使用相同字段的对象数组。每次最多 2,000 行，请求体不超过 4 MiB。
+
+| 字段 | 填写方式 |
 | --- | --- |
-| create / edit | title、project、description、poster（图片 ID）与场次字段。新增到现有演出传 EventID，编辑传 SessionID |
-| import | Rows 为勾选的场次数组，字段同导入，Group 为临时归组名 |
-| remove / delete | SessionID，分别删除该场或所属演出当前年度的场次 |
-| series | ids 为年度快照 suggestions 中选中的 First.ID 数组，按版本原子归组，保留独立榜单条目 |
-| regroup | SessionID 和目标 EventID，若新建则传 Title 等演出字段 |
-| notes | SessionID、notes、setlist_text |
-| media / removeMedia / moveMedia | SessionID，编辑删除移动时带 ID。kind 为 video 或 setlist_image，传 url 或 asset、title、category、notes。移动 position 使用目标相邻位置的两倍再加减一 |
-| tier / dropTier | label、color，更新或删除带 ID |
-| order | groups 数组按等级排列，每组 tierId 和 entryIds，空串或 null 为未排名。等级与条目均需恰好一次 |
-| merge / split | 合并传 ids，跨等级传 target 等级 ID 或 pool。拆分传 id |
-| settings | title 与 settings（JSON 对象字符串） |
+| `title`、`event_date` | 必填。日期为当前所选年度内的 `YYYY-MM-DD` |
+| `venue`、`city`、`country` | 场馆、城市、国家或地区 |
+| `project`、`source_url` | 企划、来源链接 |
+| `performers` | 逗号分隔的出演者，JSON 也支持字符串数组 |
+| `day_label` | 场次标记。同日同馆的昼夜场请分别填写 `昼场`、`夜场` |
+| `group` | 相同归组名共用首条演出信息。留空则独立建演出，也可在预览时选已有演出 |
 
-备份不解压外部文件，不以用户文件名构造路径。恢复时验证数据库约束、图片大小、签名和 SHA-256，重新生成存储名。单个 JSON 上限 256 MiB，导出图片合计上限 180 MiB。未引用图片保留 24 小时后在下一次业务写入清理。较大档案建议停写后配套保存 PostgreSQL 逻辑备份和 media 卷。备份含私人感想与图片，未经加密。
+Eventernote 按来源编号去重，其他导入按演出名、日期、场馆和场次标记去重。重复项会跳过。只录入一场时，可直接在「我的 Live」手动添加。
 
-## 目录与开发
+## 整理场次与排名
 
-- frontend/src 下 main.tsx 为导航、统计和设置，library.tsx 为演出库和导入，details.tsx 为详情，board.tsx 为拖拽及导出，store.ts 为 Zustand 和请求层，ui.tsx 与 style.css 为公共界面。
-- backend 下 main.go、actions.go、schema.sql、assets.go、backup.go、importer.go 分别负责 HTTP 与事务入口、业务写入、迁移、媒体、备份和公开页面解析。依赖由 go.mod、go.sum 与 package-lock.json 锁定。
-- frontend/tests、backend/main_test.go、tests/fixtures 和 tests/restart.ps1 为回归测试与样本。
+**演出库归组和榜单合并可以分开操作。** 例如两天的演出可以共用一张演出库卡片，在榜单上分别排名。
 
-非 Docker 开发需要 Go 1.25.5、Node 22.14+、本地 PostgreSQL 17。创建空数据库并授权建表，在两个终端分别运行（PowerShell 示例）。
+| 想做什么 | 操作 |
+| --- | --- |
+| 整理多日演出 | 在「我的 Live」查看「多日归组」建议。系统根据同馆、连续日期、相同标题前缀和明确的 Day 标记匹配。确认后保留各场原名和海报 |
+| 区分不同站次 | 系统根据标题、城市和场次标记生成角标，如 `東京 · Day 2 昼场`。榜单可关闭「场次角标」 |
+| 记录歌单和感想 | 在详情页选中场次，填写后保存再切换。有文字歌单时可阅读、复制曲目和编辑，已有图片可展开查看。清空文字并保存后恢复图片上传 |
+| 排列年度榜单 | 在「年度 Tier」拖动卡片，或用 Tab 和 Enter 选择后调整等级与顺序。双击预览，Esc 关闭 |
+| 合并排名 | 选择同一演出的多个场次。跨等级合并时指定目标，同等级保留最前位置。拆分后按日期排回该等级。调整归组前先拆分 |
+| 导出 PNG | 默认导出全榜，排除未排名项。可调整标题、底色、卡片大小、日期、空行、筛选范围及 2× / 3× 倍率 |
 
-```powershell
-cd backend
-$env:DATABASE_URL='host=127.0.0.1 port=5432 dbname=archive user=postgres password=替换为本机密码 sslmode=disable'
-go run .
-```
+新榜单从高到低依次为 **夯、顶级、人上人、NPC、拉完了**。首页场次和城市按场次统计，榜单分布按排名条目统计。
 
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
+### 图片与视频
 
-访问 http://127.0.0.1:5173 ，Vite 将 /api 代理到 127.0.0.1:8080。
+- 图片支持点击上传、拖放或聚焦后粘贴，格式为 JPEG、PNG、WebP、GIF，最多 4,000 万像素。歌单图片可排序、备注、放大和全屏查看。
+- 视频保存链接。YouTube 和 Bilibili 支持受限嵌入，MP4、WebM 直链由浏览器播放。播放受限时可打开原页面。备份仅包含链接。
+- 导出 PNG 时建议安装中日文字体。图片过大时，可降低倍率或缩小卡片。
 
-## 验证
+## 备份与恢复
 
-在 backend 下运行 `go test ./...`、`go vet ./...`、`go build ./...`。设置 TEST_DB 为**专用测试数据库**的键值式 DSN 后再运行 `go test -count=1 ./...`，执行 PostgreSQL 测试。未设置时跳过数据库集成测试。
+在「设置」下载完整 JSON 备份，包含所有年度的记录、感想和本地图片。备份未经加密，请妥善保管。
 
-在 frontend 下运行 `npm ci` 和 `npm run build`（含 tsc）。浏览器测试会恢复备份，只在独立空实例运行。以下命令从根目录执行，使用新 PowerShell 终端。
+> [!WARNING]
+> 恢复会**替换所有年度**。先下载当前备份，暂停其他编辑，再选择要恢复的文件，核对预览中的年度、演出、场次和图片数量后确认。
 
-```powershell
-$env:PORT=8261
-docker compose -p livearchive-e2e up -d --build --wait
-cd frontend
-npx playwright install chromium
-npm test
-cd ..
-./tests/restart.ps1
-docker compose -p livearchive-e2e down -v
-```
+PostgreSQL 数据和本地图片分别保存在 `db` 和 `media` 卷中。**`docker compose down -v` 会删除这两个卷。** 单个备份文件上限为 256 MiB，导出图片合计上限为 180 MiB。较大档案请暂停写入，同时保存 PostgreSQL 逻辑备份和 `media` 卷。
 
-本机已有 Chrome 可设置 `$env:CHROME_CHANNEL='chrome'` 跳过 Chromium 安装。重启测试需要 PowerShell 7 和上一步生成的首页截图。最后一条命令仅清理专用测试卷。
+## 可选配置
 
+默认配置即可启动。如需修改，请将 [.env.example](.env.example) 复制为 `.env`，调整后重新运行启动命令。
+
+| 变量 | 默认值 | 用途 |
+| --- | --- | --- |
+| `PORT` | `8260` | 本机访问端口。修改后请同步调整访问地址 |
+| `IMAGE_MB` | `20` | 单张图片大小上限，范围 1–128 MiB |
+| `POSTGRES_PASSWORD` | `localarchive` | 首次建库密码。已有数据库需同步修改数据库角色密码 |
+
+## 开发文档
+
+- [开发与测试](docs/development.md) 介绍项目结构、本地开发环境、隔离测试和 Eventernote 解析规则。
+- [API 与数据](docs/api.md) 列出年度快照、榜单操作、媒体管理和备份恢复接口。
