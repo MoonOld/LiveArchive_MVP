@@ -672,6 +672,7 @@ button.drag {
   text-align: left;
   color: #f3f1ff;
 }
+.session-badge,
 .card span {
   position: absolute;
   bottom: 5px;
@@ -679,11 +680,12 @@ button.drag {
   padding: 2px 5px;
   font-size: 11px;
   background: #111d;
+  color: #fff;
   border-radius: 5px;
   max-width: 90%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .card > strong,
 .card small {
@@ -907,4 +909,18 @@ img.poster {
 }
 .wall .tile img.poster {
   margin-bottom: 8px;
+}
+.setlist {
+  overflow-wrap: anywhere;
+}
+.setlist pre {
+  font: 15px/1.95 system-ui, sans-serif;
+  white-space: pre-wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.setlist a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

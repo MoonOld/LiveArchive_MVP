@@ -9,6 +9,7 @@ import {
   save,
   upload,
   useArchive,
+  sessionBadge,
   report,
   toast,
   request,
@@ -420,19 +421,26 @@ export function LibraryPage() {
           )
           .map((s) => {
             const e = events.find((e) => e.id === s.event_id)!;
+            const group = sessions.filter((x) => x.event_id === e.id);
+            const badge = sessionBadge(group);
             return (
               <Link
                 to={"/lives/" + e.id + "?session=" + s.id}
                 className={timeline ? "recent" : "tile"}
                 key={s.id}
               >
-                <Poster
-                  live={
-                    timeline && s.original_poster
-                      ? { ...e, poster_asset_id: s.original_poster }
-                      : e
-                  }
-                />
+                <div className={timeline ? "contents" : "relative"}>
+                  <Poster
+                    live={
+                      timeline && s.original_poster
+                        ? { ...e, poster_asset_id: s.original_poster }
+                        : e
+                    }
+                  />
+                  {!timeline && badge && (
+                    <span className="session-badge">{badge}</span>
+                  )}
+                </div>
                 <div className="min-w-0">
                   <strong
                     className="block truncate"
@@ -444,18 +452,11 @@ export function LibraryPage() {
                     {timeline
                       ? date(s)
                       : [
-                          ...new Set(
-                            sessions
-                              .filter((x) => x.event_id === s.event_id)
-                              .map((x) => x.event_date.slice(5)),
-                          ),
+                          ...new Set(group.map((x) => x.event_date.slice(5))),
                         ].join(" / ") +
                         " · " +
                         [s.city, s.venue].filter(Boolean).join(" · ")}{" "}
-                    {!timeline &&
-                      " · " +
-                        sessions.filter((x) => x.event_id === e.id).length +
-                        " 场"}
+                    {!timeline && " · " + group.length + " 场"}
                   </small>
                 </div>
               </Link>

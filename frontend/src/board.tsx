@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import {
   useArchive,
+  sessionBadge,
   filter,
   save,
   toast,
@@ -121,10 +122,8 @@ export function Board() {
     const l = live(e),
       s = session(e.ids[0]),
       label =
-        e.ids
-          .map((id) => session(id).day_label)
-          .filter(Boolean)
-          .join(" + ") || (e.ids.length > 1 ? e.ids.length + " 场" : "");
+        sessionBadge(e.ids.map(session), " + ") ||
+        (e.ids.length > 1 ? e.ids.length + " 场" : "");
     return (
       <div
         title={[s.original_title || l.title, s.event_date, s.city, s.venue]
@@ -272,7 +271,7 @@ export function Board() {
             checked={day}
             onChange={() => prefs(info, !day)}
           />
-          Day 标记
+          场次角标
         </label>
       </div>
       <DndContext
@@ -387,7 +386,9 @@ export function Board() {
                   {e.ids
                     .map(
                       (id) =>
-                        session(id).event_date + " " + session(id).day_label,
+                        session(id).event_date +
+                        " " +
+                        sessionBadge([session(id)]),
                     )
                     .join(" / ")}{" "}
                   · {tiers.find((l) => l.id === e.tier_id)?.label || "未排名"}

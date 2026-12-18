@@ -194,8 +194,14 @@ func atomic(f func(tx)) {
 func (t tx) board(y int) string {
 	require(y >= 1900 && y <= 2200, "年份无效")
 	if t.Exec("insert into boards(year,title) values(?,?) on conflict do nothing", y, fmt.Sprintf("%d 年度 Live Tier", y)).RowsAffected > 0 {
-		for i, l := range strings.Fields("SSS SS S A B C D") {
-			t.exec("insert into tiers(board_id,label,color,position) select id,?,?,? from boards where year=?", l, strings.Fields("#ff7986 #ffae74 #ffda76 #93df99 #75c7ed #a29afa #d69af1")[i], i, y)
+		for i, tier := range []struct{ label, color string }{
+			{"夯", "#ff7986"},
+			{"顶级", "#ffae74"},
+			{"人上人", "#ffda76"},
+			{"NPC", "#fbff00"},
+			{"拉完了", "#8fff70"},
+		} {
+			t.exec("insert into tiers(board_id,label,color,position) select id,?,?,? from boards where year=?", tier.label, tier.color, i, y)
 		}
 	}
 	return t.one("select id from boards where year=?", y)

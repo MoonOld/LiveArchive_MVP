@@ -14,6 +14,8 @@ export type Session = {
   event_id: string;
   event_date: string;
   day_label: string;
+  display_label?: string;
+  station?: string;
   venue: string;
   city: string;
   country: string;
@@ -89,7 +91,47 @@ export function report(e: unknown) {
 }
 export async function load(year = useArchive.getState().year) {
   try {
-    const data = await request("boards/" + year);
+    const data: Data = await request("boards/" + year);
+    const titles = new Map(data.events.map((e) => [e.id, e.title]));
+    const series = new Map<string, Session[]>();
+    for (const s of data.sessions) {
+      const title = (
+        s.original_title ||
+        titles.get(s.event_id) ||
+        ""
+      ).normalize("NFKC");
+      s.display_label = sessionLabel(s.day_label, title);
+      const city = s.city?.trim();
+      if (!city) continue;
+      if (
+        /\btour\b|ツアー|巡[演回迴]|都道府県制覇|(?:東京|大阪|神奈川|香港|名古屋|横浜)(?:追加)?公演/i.test(
+          title,
+        ) ||
+        title.includes(city + "公演") ||
+        (city === "香港" && /\bin hong kong\b/i.test(title))
+      )
+        s.station = city;
+      // Match otherwise identical tour names after removing station and sponsor text.
+      const key = title
+        .toLowerCase()
+        .replace(/^.*\bpresents\s+|\s+supported by\b.*$/g, "")
+        .replace(/(?:\bday\s*\.?\s*\d+|\d+日目)/g, "")
+        .replace(
+          /(?:\bin\s+)?\b(?:hong kong|osaka|tokyo|yokohama|nagoya)\b|(?:東京|大阪|神奈川|香港|横浜|名古屋)(?:追加)?公演/g,
+          "",
+        )
+        .replaceAll(city.toLowerCase(), "")
+        .replace(/[\s\p{P}]+/gu, "");
+      if (key.length >= 6) {
+        const group = series.get(key) ?? [];
+        group.push(s);
+        series.set(key, group);
+      }
+    }
+    for (const group of series.values()) {
+      if (new Set(group.map((s) => s.city.trim())).size > 1)
+        for (const s of group) s.station = s.city.trim();
+    }
     localStorage.year = year;
     useArchive.setState({ data, year, failed: false });
   } catch (e) {
@@ -134,4 +176,52 @@ export function filter(e: Live, q: string, project: string) {
   );
 }
 export const date = (s: Session) =>
-  [s.event_date, s.day_label, s.city, s.venue].filter(Boolean).join(" · ");
+  [s.event_date, s.display_label, s.city, s.venue].filter(Boolean).join(" · ");
+
+export function sessionBadge(group: Session[], separator = " / ") {
+  const station = group[0]?.station;
+  const labels = group.map((s) => s.display_label || "");
+  if (
+    station &&
+    group.every((s) => s.station === station) &&
+    labels.every((label) => !label.includes(station))
+  ) {
+    return [station, [...new Set(labels.filter(Boolean))].join(separator)]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  return [
+    ...new Set(
+      group
+        .map((s, i) =>
+          [
+            s.station && !labels[i].includes(s.station) ? s.station : "",
+            labels[i],
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        )
+        .filter(Boolean),
+    ),
+  ].join(separator);
+}
+
+// Derive badges without changing the editable label or Eventernote title.
+function sessionLabel(label: string, title: string) {
+  const slot =
+    /(?:昼|日|午)[场場]|昼(?:の部|公演|部)|夜(?:[场場]|の部|公演|部)|晚[场場]/;
+  const explicit = (label || "").trim();
+  const normalized = title.normalize("NFKC");
+  const period = explicit.match(slot)?.[0] || normalized.match(slot)?.[0];
+  const base = explicit.replace(slot, "").trim();
+  const day = (base || normalized)
+    .normalize("NFKC")
+    .match(/(?:\bday\s*\.?\s*([0-9]+)(?!\d)|(\d+)日目)/i);
+  const prefix =
+    day && (!base || day[0] === base.normalize("NFKC"))
+      ? "Day " + (day[1] || day[2])
+      : base;
+  return [prefix, period && (/^[夜晚]/.test(period) ? "夜场" : "昼场")]
+    .filter(Boolean)
+    .join(" ");
+}

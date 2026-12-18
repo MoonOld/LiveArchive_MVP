@@ -65,7 +65,15 @@ func TestDB(t *testing.T) {
 		return w.Body.String()
 	}
 	p := "boards/2026"
-	call(p, nil, 200)
+	var initial struct{ Tiers []struct{ Label string } }
+	check(json.Unmarshal([]byte(call(p, nil, 200)), &initial))
+	var labels []string
+	for _, tier := range initial.Tiers {
+		labels = append(labels, tier.Label)
+	}
+	if strings.Join(labels, " ") != "夯 顶级 人上人 NPC 拉完了" {
+		t.Fatalf("unexpected default tiers: %v", labels)
+	}
 	a := Action{Rows: []Row{{Title: "A", Event_date: "2026-01-01", Source_event_id: "123", Group: "a"}, {Title: "A", Event_date: "2026-01-02", Group: "a"}, {Title: "B", Event_date: "2026-01-03"}}}
 	call(p+"/import", a, 200)
 	a.Revision++

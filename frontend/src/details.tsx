@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { Setlist } from "./setlist";
 import {
   useParams,
   useSearchParams,
@@ -23,6 +24,7 @@ import {
   asset,
   upload,
   useArchive,
+  sessionBadge,
   report,
   date,
   type Session,
@@ -108,7 +110,7 @@ export function Details({
             className={s === v ? "active" : ""}
             onClick={() => choose(v.id)}
           >
-            {v.day_label || "Day " + (i + 1)} · {v.event_date.slice(5)}
+            {sessionBadge([v]) || "场次 " + (i + 1)} · {v.event_date.slice(5)}
           </button>
         ))}
         <button onClick={() => set("add")}>
@@ -265,6 +267,7 @@ function Player({ url }: { url: string }) {
   );
 }
 function SessionBody({ s }: { s: Session }) {
+  const hasText = Boolean(s.setlist_text?.trim());
   const media = useArchive((state) => state.data!.media).filter(
     (m) => m.session_id === s.id,
   );
@@ -329,9 +332,12 @@ function SessionBody({ s }: { s: Session }) {
           <p>{v?.notes}</p>
         </section>
         <section className="panel space-y-4">
-          <h2>现场歌单</h2>
+          {hasText ? <Setlist session={s} /> : <h2>现场歌单</h2>}
           {pic && (
-            <>
+            <details open={!hasText} className="space-y-4">
+              <summary hidden={!hasText} className="cursor-pointer">
+                查看歌单图片（{images.length}）
+              </summary>
               <div ref={box} className="viewer">
                 <div className="row">
                   <button
@@ -398,29 +404,36 @@ function SessionBody({ s }: { s: Session }) {
                 <button onClick={() => edit(pic)}>图片备注</button>
                 <button onClick={() => del(pic)}>删除图片</button>
               </div>
-            </>
+            </details>
           )}
-          {busy ? "上传中…" : <Images multiple add={add} />}
+          {!hasText && (busy ? "上传中…" : <Images multiple add={add} />)}
         </section>
       </div>
       <form
         className="panel mt-5"
         onSubmit={(e) => {
           e.preventDefault();
-          action("notes", Object.fromEntries(new FormData(e.currentTarget)));
+          action("notes", {
+            setlist_text: s.setlist_text,
+            ...Object.fromEntries(new FormData(e.currentTarget)),
+          });
         }}
       >
-        <div className="columns">
+        <div className={hasText ? "" : "columns"}>
           <label>
             个人感想
             <textarea name="notes" defaultValue={s.notes} />
           </label>
-          <label>
-            文字歌单
-            <textarea name="setlist_text" defaultValue={s.setlist_text} />
-          </label>
+          {!hasText && (
+            <label>
+              文字歌单
+              <textarea name="setlist_text" defaultValue={s.setlist_text} />
+            </label>
+          )}
         </div>
-        <button className="primary mt-3">保存感想和歌单</button>
+        <button className="primary mt-3">
+          {hasText ? "保存感想" : "保存感想和歌单"}
+        </button>
       </form>
       {editing !== undefined && (
         <Modal
