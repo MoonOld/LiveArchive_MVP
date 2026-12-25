@@ -31,5 +31,6 @@ create index if not exists tier_entry_sessions_entry_id on tier_entry_sessions(e
 create index if not exists session_media_session_id on session_media(session_id,position);
 create index if not exists session_media_asset_id on session_media(asset_id);
 alter table live_sessions add column if not exists original_title text;
+alter table live_sessions add column if not exists rating jsonb;
 alter table live_sessions add column if not exists original_poster uuid references media_assets;
 create index if not exists live_sessions_original_poster on live_sessions(original_poster);

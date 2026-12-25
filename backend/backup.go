@@ -73,7 +73,7 @@ func backup(g *gin.RouterGroup) {
 				cols := "*"
 				fields := ""
 				if table == "live_sessions" {
-					cols = "id,created_at,updated_at,event_id,day_label,event_date,venue,city,country,performers,source_url,source_event_id,notes,setlist_text,original_title,original_poster"
+					cols = "id,created_at,updated_at,event_id,day_label,event_date,venue,city,country,performers,source_url,source_event_id,notes,setlist_text,original_title,original_poster,rating"
 					fields = "(" + cols + ")"
 				}
 				t.exec("insert into "+table+fields+" select "+cols+" from jsonb_populate_recordset(null::"+table+",?::jsonb)", string(raw))
@@ -81,6 +81,12 @@ func backup(g *gin.RouterGroup) {
 			require(t.one("select count(*) from live_sessions s left join tier_entry_sessions l on l.session_id=s.id where l.id is null") == "0" && t.one("select count(*) from live_events e where not exists(select from live_sessions where event_id=e.id)") == "0" && t.one("select count(*) from tier_entries e where not exists(select from tier_entry_sessions where entry_id=e.id)") == "0", "演出、条目与场次不匹配")
 			require(t.one("select count(*) from boards where settings is null or jsonb_typeof(settings)<>'object' or revision<0") == "0", "榜单设置无效")
 			require(t.one("select count(*) from live_sessions where performers is null or jsonb_typeof(performers)<>'array' or city is null or venue is null or day_label is null") == "0", "场次格式无效")
+			var ratings []string
+			check(t.Raw("select rating::text from live_sessions where rating is not null").Scan(&ratings).Error)
+			for _, raw := range ratings {
+				var rating Rating
+				require(json.Unmarshal([]byte(raw), &rating) == nil && rating.valid(), "评分格式无效")
+			}
 			var urls []string
 			check(t.Raw("select source_url from live_sessions where source_url<>'' union all select url from session_media where kind='video'").Scan(&urls).Error)
 			for _, u := range urls {

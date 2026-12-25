@@ -7,6 +7,28 @@ import (
 	"strings"
 )
 
+type Rating struct {
+	Mode    string `json:"mode"`
+	Values  []int  `json:"values"`
+	Comment string `json:"comment"`
+}
+
+func (r *Rating) valid() bool {
+	if r == nil || (r.Mode != "现地" && r.Mode != "配信") || len(r.Values) != 10 || len([]rune(r.Comment)) > 80 {
+		return false
+	}
+	scored := false
+	for i, v := range r.Values {
+		if v < 0 || v > 10 {
+			return false
+		}
+		if i < 7 && v > 0 {
+			scored = true
+		}
+	}
+	return scored
+}
+
 func (t tx) apply(b string, y int, op string, a Action) map[string]any {
 	out := map[string]any{"ok": true}
 	id := a.ID
@@ -59,6 +81,14 @@ func (t tx) apply(b string, y int, op string, a Action) map[string]any {
 		t.exec("update live_sessions set event_date=?,venue=?,city=?,country=?,day_label=?,source_url=?,source_event_id=nullif(?,''),performers=?::jsonb,updated_at=now() where id=?", a.Event_date, a.Venue, a.City, a.Country, a.Day_label, a.Source_url, a.Source_event_id, encoded(a.Performers), a.SessionID)
 	case "series":
 		t.groupDays(b, y, a.IDs)
+	case "rate", "clearRating":
+		session()
+		var value any
+		if op == "rate" {
+			require(a.Rating.valid(), "请选择观看方式，至少填写一项综合指标，短评最多 80 字")
+			value = string(encoded(a.Rating))
+		}
+		t.exec("update live_sessions set rating=?::jsonb,updated_at=now() where id=? and year=?", value, a.SessionID, y)
 	case "notes":
 		touch(session())
 		t.exec("update live_sessions set notes=?,setlist_text=?,updated_at=now() where id=?", a.Notes, a.Setlist_text, a.SessionID)

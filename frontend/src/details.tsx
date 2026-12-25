@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { Setlist } from "./setlist";
+import { RateButton } from "./scores";
 import {
   useParams,
   useSearchParams,
@@ -131,6 +132,11 @@ export function Details({
               {level?.label || "未排名"}
             </b>
             {live.project}
+            <RateButton
+              key={s.id}
+              session={s}
+              title={s.original_title || live.title}
+            />
           </div>
           <h2>{live.title}</h2>
           {s.original_title && s.original_title !== live.title && (

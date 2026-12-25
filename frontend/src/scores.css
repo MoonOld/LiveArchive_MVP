@@ -1,0 +1,114 @@
+.score-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.score-item + .score-item,
+.score-table tr {
+  border-top: 1px solid var(--line);
+}
+.score-item .poster {
+  width: 65px;
+  flex: none;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.score-item .blank strong {
+  display: none;
+}
+.score-item p {
+  font-size: 13px;
+  color: #c9baff;
+  margin-top: 5px;
+}
+.rate-link,
+.score-total,
+.scores h2 svg {
+  color: #c7b5ff;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.score-total {
+  font-size: 24px;
+}
+.score-field {
+  margin-top: 12px;
+  min-width: 0;
+}
+.score-field legend {
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+.score-field > div {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(10, minmax(0, 1fr)) 1.6fr;
+}
+.score-field button {
+  padding: 6px 0;
+  font-size: 13px;
+  border-radius: 7px;
+  gap: 0;
+}
+.score-field button.active:not(:last-child) {
+  background: #bba5ff;
+  color: #191423;
+}
+.score-field button:last-child {
+  color: var(--muted);
+}
+svg.score-radar {
+  width: 100%;
+  height: auto;
+  max-height: 395px;
+}
+.score-table {
+  text-align: center;
+  width: 100%;
+}
+.score-table td,
+.score-table th {
+  padding: 8px;
+}
+.scores .columns > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 660px) {
+  .score-item {
+    gap: 6px;
+  }
+  .score-item .poster {
+    width: 42px;
+  }
+  .rate-link,
+  .score-tabs button {
+    padding: 8px 6px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .score-tabs {
+    gap: 5px;
+  }
+  .score-field > div {
+    gap: 3px;
+    grid-template-columns: repeat(10, minmax(0, 1fr)) 36px;
+  }
+  .score-field button {
+    min-height: 36px;
+    font-size: 12px;
+  }
+  nav {
+    gap: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .score-field > div {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .score-field button:last-child {
+    grid-column: span 2;
+  }
+}

@@ -8,6 +8,7 @@ export type Live = {
   updated_at: string;
 };
 export type Session = {
+  rating?: { mode: string; values: number[]; comment: string } | null;
   original_title?: string;
   original_poster?: string;
   id: string;

@@ -213,6 +213,7 @@ type Row struct {
 }
 type Action struct {
 	Row
+	Rating                                                                    *Rating
 	Revision, Position                                                        int
 	ID, SessionID, Label, Color, URL, Category, Asset, Kind, Target, Settings string
 	IDs                                                                       []string

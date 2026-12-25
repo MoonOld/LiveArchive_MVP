@@ -121,6 +121,13 @@ func TestDB(t *testing.T) {
 	if !strings.Contains(call(p, nil, 200), "retained") {
 		t.Fatal("lost notes")
 	}
+	vote := Action{SessionID: sid, Revision: 6, Rating: &Rating{Mode: "现地", Values: make([]int, 10), Comment: "score-test"}}
+	vote.Rating.Values[8] = 9
+	call(p+"/rate", vote, 400)
+	vote.Rating.Values[0] = 11
+	call(p+"/rate", vote, 400)
+	vote.Rating.Values[0] = 8
+	call(p+"/rate", vote, 200)
 	bk := call("backup", nil, 200)
 	call("backup?confirm=bad", bk, 400)
 	call("backup", bk[:10], 422)
@@ -131,6 +138,13 @@ func TestDB(t *testing.T) {
 	var meta struct{ Digest string }
 	check(json.Unmarshal([]byte(call("backup", bk, 200)), &meta))
 	call("backup?confirm="+meta.Digest, bk, 200)
+	if !strings.Contains(call(p, nil, 200), "score-test") {
+		t.Fatal("lost rating")
+	}
+	call(p+"/clearRating", Action{Revision: 7, SessionID: sid}, 200)
+	if strings.Contains(call(p, nil, 200), "score-test") {
+		t.Fatal("rating not cleared")
+	}
 	read()
 	if len(snap.Entries) != 3 {
 		t.Fatal(snap)

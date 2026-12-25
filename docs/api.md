@@ -29,6 +29,8 @@ JSON 键大小写不敏感，保留下划线。
 | series | ids 为年度快照 suggestions 中选中的 First.ID 数组，按版本原子归组，保留独立榜单条目 |
 | regroup | SessionID 和目标 EventID，若新建则传 Title 等演出字段 |
 | notes | SessionID、notes、setlist_text |
+| rate | SessionID、rating 对象。mode 为现地或配信，values 按 [评分说明](../README.md) 的七项及三项独立指标顺序传入 10 个整数，0 跳过，1–10 计分。comment 最多 80 字 |
+| clearRating | SessionID，清除该场个人评分和短评 |
 | media / removeMedia / moveMedia | SessionID，编辑删除移动时带 ID。kind 为 video 或 setlist_image，传 url 或 asset、title、category、notes。移动 position 使用目标相邻位置的两倍再加减一 |
 | tier / dropTier | label、color，更新或删除带 ID |
 | order | groups 数组按等级排列，每组 tierId 和 entryIds，空串或 null 为未排名。等级与条目均需恰好一次 |

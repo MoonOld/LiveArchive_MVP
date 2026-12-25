@@ -1,4 +1,5 @@
 import { Progress } from "./supplement";
+import { Scores } from "./scores";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -269,9 +270,9 @@ function App() {
             Live<span>Archive</span>
           </Link>
           <nav>
-            {["/", "/tier", "/lives", "/settings"].map((v, i) => (
+            {["/", "/tier", "/lives", "/scores", "/settings"].map((v, i) => (
               <NavLink key={v} to={v}>
-                {["首页", "年度 Tier", "我的 Live", "设置"][i]}
+                {["首页", "年度 Tier", "我的 Live", "现场评分", "设置"][i]}
               </NavLink>
             ))}
           </nav>
@@ -302,6 +303,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/tier" element={<Board />} />
+            <Route path="/scores" element={<Scores />} />
             <Route path="/lives" element={<LibraryPage />} />
             <Route path="/lives/:id" element={<DetailsPage />} />
             <Route path="/settings" element={<Settings />} />
